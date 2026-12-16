@@ -25,6 +25,7 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;min-height:0;accen
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 button{cursor:pointer;border:0;border-radius:8px;padding:9px 16px;min-height:42px;background:var(--panel);border:1px solid var(--line);font-weight:500}
 button.p{background:var(--pri);color:var(--prik);border-color:transparent}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;border-radius:8px;padding:9px 16px;min-height:42px;background:var(--panel);border:1px solid var(--line);font-weight:500}a.btn.p{background:var(--pri);color:var(--prik);border-color:transparent}
 button.d{background:transparent;color:var(--bad);border-color:currentColor}
 button.s{min-height:34px;padding:4px 10px;font-size:14px}
 button:disabled{opacity:.5;cursor:default}
@@ -302,6 +303,7 @@ const NAV=[
  {k:'users',t:'المستخدمون',r:['admin']},
  {k:'audit',t:'سجل المراقبة',r:['admin']},
  {k:'backup',t:'النسخ الاحتياطي',r:['admin']},
+ {k:'dev',t:'مقترحات للمطور',r:ALL4},
 ];
 const route=()=>{const h=location.hash.slice(1);const n=NAV.find(x=>x.k===h&&x.r.includes(me?.role));return n?n.k:'home'};
 window.addEventListener('hashchange',()=>{$('nav.side')?.classList.remove('open');render()});
@@ -1252,6 +1254,25 @@ B.ranks=m=>{['kt','ks','ksub','kn'].forEach(k=>{const e=m.querySelector('#'+k);i
  m.querySelector('#kc').onclick=()=>{if(!RK.list.length)return toast('لا يوجد طلاب');makePdf('شهادات تقدير - '+RK.sub,RK.list.map(cert),true)};
  m.querySelectorAll('[data-kc]').forEach(b=>b.onclick=()=>{const r=RK.list[+b.dataset.kc];makePdf('شهادة تقدير - '+r.s.name,[cert(r)],true)})};
 
+/* ================= مقترحات للمطور ================= */
+const DEV={name:'باسم الحمادي',mail:'bsmsoft8@gmail.com',wa:'967774728689',waShow:'774728689'};
+const devMsg=(k,t)=>{const c=cfg();return `${k}\n\n${t}\n\n— ${me?.name||''} (${ROLE[me?.role]||''})${c.name?' · '+c.name:''}`};
+V.dev=()=>head('مقترحات لمطور النظام')+`<div class="card" style="max-width:640px">
+ <p style="margin-top:0">يسعدنا استقبال مقترحاتكم وملاحظاتكم لتطوير النظام. اكتب مقترحك ثم أرسله بالبريد الإلكتروني أو عبر واتساب.</p>
+ <div class="row"><label class="f">نوع الرسالة<select id="dk"><option>مقترح تطوير</option><option>إبلاغ عن مشكلة</option><option>استفسار</option><option>شكر وملاحظة</option></select></label></div>
+ <label class="f">نص المقترح<textarea id="dt" rows="6" placeholder="اكتب مقترحك هنا…"></textarea></label>
+ <p class="err" id="derr"></p>
+ <div class="row" style="margin-top:8px"><a class="btn p auto" id="dMail" target="_blank" rel="noopener" href="mailto:${DEV.mail}">إرسال بالبريد الإلكتروني</a><a class="btn auto" id="dWa" target="_blank" rel="noopener" href="https://wa.me/${DEV.wa}">إرسال عبر واتساب</a></div>
+ <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+ <h3 style="margin:0 0 8px">مطور النظام</h3>
+ <p style="margin:4px 0"><b>${esc(DEV.name)}</b></p>
+ <p style="margin:4px 0">البريد الإلكتروني: <a href="mailto:${DEV.mail}" target="_blank" rel="noopener" dir="ltr">${DEV.mail}</a></p>
+ <p style="margin:4px 0">واتساب: <a href="https://wa.me/${DEV.wa}" target="_blank" rel="noopener" dir="ltr">${DEV.waShow}</a></p>
+ <p style="margin:16px 0 0;text-align:center;font-size:18px;color:var(--pri)">«اذكروني بدعوة في ظهر الغيب»</p></div>`;
+B.dev=m=>{const k=m.querySelector('#dk'),t=m.querySelector('#dt'),ml=m.querySelector('#dMail'),wa=m.querySelector('#dWa'),er=m.querySelector('#derr');
+ const upd=()=>{const body=devMsg(k.value,t.value.trim());ml.href=`mailto:${DEV.mail}?subject=${encodeURIComponent(k.value+' - نظام إدارة المدرسة')}&body=${encodeURIComponent(body)}`;wa.href=`https://wa.me/${DEV.wa}?text=${encodeURIComponent(body)}`};
+ k.onchange=upd;t.oninput=()=>{er.textContent='';upd()};upd();
+ [ml,wa].forEach(a=>a.addEventListener('click',e=>{if(!t.value.trim()){e.preventDefault();er.textContent='اكتب نص المقترح أولاً';t.focus()}else{er.textContent='';logEv?.('dev_suggestion',k.value)}}))};
 boot();
 }
 </script>
