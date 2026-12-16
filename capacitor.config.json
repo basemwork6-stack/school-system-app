@@ -1,0 +1,6 @@
+{
+  "appId": "com.schoolsystem.app",
+  "appName": "نظام المدرسة",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}
