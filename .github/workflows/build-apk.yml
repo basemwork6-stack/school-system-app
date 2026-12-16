@@ -29,6 +29,15 @@ jobs:
         run: npx cap add android
       - name: Sync web files
         run: npx cap sync android
+      - name: Fixed signing key and version
+        env:
+          KS: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
+        run: |
+          mkdir -p ~/.android
+          if [ -n "$KS" ]; then echo "$KS" | base64 -d > ~/.android/debug.keystore; else cp keystore/debug.keystore ~/.android/debug.keystore; fi
+          G=$(ls android/app/build.gradle* | head -1); echo "$G"
+          sed -i -E "s/versionCode( =)? [0-9]+/versionCode\1 ${{ github.run_number }}/; s/versionName( =)? \"[^\"]*\"/versionName\1 \"1.${{ github.run_number }}\"/" "$G"
+          grep -E "versionCode|versionName" "$G"
       - name: Build APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon

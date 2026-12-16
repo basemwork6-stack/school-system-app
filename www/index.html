@@ -52,7 +52,10 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 nav.side{background:var(--navy);color:#fff;padding:18px 12px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;overflow-y:auto}
 nav.side .brand{padding:6px 10px 16px;font-weight:700;font-size:18px;line-height:1.3}
 nav.side .brand small{display:block;font-weight:400;color:#9fc3e6;font-size:13px}
-nav.side a{display:block;padding:10px 12px;border-radius:8px;text-decoration:none;color:#d7e6f4}
+
+.qn{display:grid;gap:12px;margin-top:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}.qn h3{margin:0 0 8px;font-size:15px;color:var(--mute)}.qnl{display:flex;flex-wrap:wrap;gap:6px}.qnl a{padding:6px 10px;border-radius:8px;background:var(--panel);text-decoration:none;color:inherit;font-size:14px}.qnl a:hover{background:var(--sun);color:var(--navy)}
+nav.side .ng{font-size:12px;color:#8fb3d6;padding:12px 12px 4px;font-weight:700;letter-spacing:.2px}
+nav.side a{display:block;padding:8px 12px;border-radius:8px;text-decoration:none;color:#d7e6f4}
 nav.side a:hover{background:var(--navy2)}
 nav.side a.on{background:var(--sun);color:var(--navy);font-weight:700}
 nav.side .foot{margin-top:auto;padding:12px 10px 0;border-top:1px solid #2a4c70;font-size:14px;color:#9fc3e6}
@@ -283,28 +286,31 @@ const setF=(k,v)=>{F[k]=v;try{sessionStorage.setItem('school-f',JSON.stringify(F
 const ALL4=['admin','teacher','student','parent'];
 const NAV=[
  {k:'home',t:'الرئيسية',r:ALL4},
- {k:'school',t:'بيانات المدرسة',r:['admin']},
- {k:'classes',t:'الصفوف والفصول والمواد',r:['admin']},
- {k:'teachers',t:'المعلمون',r:['admin']},
- {k:'students',t:'الطلاب',r:['admin']},
- {k:'parents',t:'أولياء الأمور',r:['admin']},
- {k:'assign',t:'توزيع المواد',r:['admin']},
- {k:'timetable',t:'جدول الحصص',r:ALL4},
- {k:'grades',t:'الدرجات',r:ALL4},
- {k:'results',t:'النتائج والشهادات',r:ALL4},
- {k:'ranks',t:'الأوائل والترتيب',r:['admin','teacher']},
- {k:'attendance',t:'الحضور والغياب',r:ALL4},
- {k:'evals',t:'تقييم الأداء',r:ALL4},
- {k:'exams',t:'الاختبارات الإلكترونية',r:['admin','teacher','student']},
- {k:'books',t:'الكتب المدرسية',r:ALL4},
- {k:'fees',t:'الرسوم الدراسية',r:['student','parent']},
- {k:'finance',t:'المالية',r:['admin']},
- {k:'templates',t:'النماذج والشهادات',r:['admin']},
- {k:'users',t:'المستخدمون',r:['admin']},
- {k:'audit',t:'سجل المراقبة',r:['admin']},
- {k:'backup',t:'النسخ الاحتياطي',r:['admin']},
- {k:'dev',t:'مقترحات للمطور',r:ALL4},
+ {k:'school',t:'بيانات المدرسة',r:['admin'],g:'إعداد المدرسة'},
+ {k:'classes',t:'الصفوف والفصول والمواد',r:['admin'],g:'إعداد المدرسة'},
+ {k:'teachers',t:'المعلمون',r:['admin'],g:'إعداد المدرسة'},
+ {k:'students',t:'الطلاب',r:['admin'],g:'إعداد المدرسة'},
+ {k:'parents',t:'أولياء الأمور',r:['admin'],g:'إعداد المدرسة'},
+ {k:'assign',t:'توزيع المواد',r:['admin'],g:'إعداد المدرسة'},
+ {k:'timetable',t:'جدول الحصص',r:ALL4,g:'الشؤون التعليمية'},
+ {k:'attendance',t:'الحضور والغياب',r:ALL4,g:'الشؤون التعليمية'},
+ {k:'exams',t:'الاختبارات الإلكترونية',r:['admin','teacher','student'],g:'الشؤون التعليمية'},
+ {k:'books',t:'الكتب المدرسية',r:ALL4,g:'الشؤون التعليمية'},
+ {k:'grades',t:'الدرجات',r:ALL4,g:'الدرجات والنتائج'},
+ {k:'results',t:'النتائج والشهادات',r:ALL4,g:'الدرجات والنتائج'},
+ {k:'ranks',t:'الأوائل والترتيب',r:['admin','teacher'],g:'الدرجات والنتائج'},
+ {k:'evals',t:'تقييم الأداء',r:ALL4,g:'الدرجات والنتائج'},
+ {k:'templates',t:'نماذج الشهادات',r:['admin'],g:'الدرجات والنتائج'},
+ {k:'cash',t:'صندوق المدرسة',r:['admin'],g:'المالية'},
+ {k:'finance',t:'الرسوم والرواتب والمصروفات',r:['admin'],g:'المالية'},
+ {k:'fees',t:'الرسوم الدراسية',r:['student','parent'],g:'المالية'},
+ {k:'users',t:'المستخدمون',r:['admin'],g:'إدارة النظام'},
+ {k:'audit',t:'سجل المراقبة',r:['admin'],g:'إدارة النظام'},
+ {k:'backup',t:'النسخ الاحتياطي',r:['admin'],g:'إدارة النظام'},
+ {k:'dev',t:'مقترحات للمطور',r:ALL4,g:'الدعم'},
 ];
+const quickNav=()=>`<div class="qn">${navFor(me.role).filter(G=>G.g).map(G=>`<div class="card"><h3>${esc(G.g)}</h3><div class="qnl">${G.items.map(n=>`<a href="#${n.k}">${esc(n.t)}</a>`).join('')}</div></div>`).join('')}</div>`;
+const navFor=role=>{const L=NAV.filter(n=>n.r.includes(role));const out=[];let g;L.forEach((n,i)=>{if(!i||n.g!==g){g=n.g;out.push({g,items:[]})}out[out.length-1].items.push(n)});return out};
 const route=()=>{const h=location.hash.slice(1);const n=NAV.find(x=>x.k===h&&x.r.includes(me?.role));return n?n.k:'home'};
 window.addEventListener('hashchange',()=>{$('nav.side')?.classList.remove('open');render()});
 
@@ -317,7 +323,7 @@ function render(){
   $('#mnu').onclick=()=>$('nav.side').classList.toggle('open')}
  $('#tb').textContent=c.name||'نظام إدارة المدرسة';
  $('nav.side').innerHTML=`<div class="brand">${esc(c.name||'نظام إدارة المدرسة')}<small>${esc(c.year||'')}</small><span class="mode">${mode==='sb'?'متصل بقاعدة بيانات المدرسة':mode==='db'?'بيانات مشتركة محفوظة سحابياً':'محفوظ على هذا الجهاز فقط'}</span></div>
- ${NAV.filter(n=>n.r.includes(me.role)).map(n=>`<a href="#${n.k}" class="${n.k===r?'on':''}">${esc(n.t)}</a>`).join('')}
+ ${navFor(me.role).map(G=>(G.g?`<div class="ng">${esc(G.g)}</div>`:'')+G.items.map(n=>`<a href="#${n.k}" class="${n.k===r?'on':''}">${esc(n.t)}</a>`).join('')).join('')}
  <div class="foot">${esc(me.name||me.username)} · ${ROLE[me.role]}<button id="chp">تغيير كلمة المرور</button><button id="out">تسجيل الخروج</button></div>`;
  $('#out').onclick=async()=>{if(sb){await sb.rpc('log_event',{p_action:'logout'}).then(()=>{},()=>{});sb.auth.signOut()}me=null;try{localStorage.removeItem(LSS)}catch(e){};$('#app').innerHTML='';render()};
  $('#chp').onclick=changePass;
@@ -381,7 +387,8 @@ V.home=()=>{const c=cfg();
   const d=today();let abs=0,lateN=0;all('att').filter(a=>a.type==='s'&&a.date===d).forEach(a=>Object.values(a.rec||{}).forEach(v=>{if(v==='A')abs++;if(v==='L')lateN++}));
   const tAtt=get('att','t_'+d);const tAbs=tAtt?Object.values(tAtt.rec||{}).filter(v=>v==='A').length:0;
   const steps=[['school','أدخل بيانات المدرسة',!!c.name&&!!c.principal],['classes','أضف الصفوف والفصول والمواد',se>0&&su>0],['teachers','أضف المعلمين',te>0],['students','أضف الطلاب',st>0],['assign','وزّع المواد على المعلمين',all('assign').length>0],['timetable','ولّد جدول الحصص',all('timetable').length>0],['users','أنشئ حسابات المعلمين والطلاب',all('users').length>1],['backup','خذ نسخة احتياطية',!!c.lastBackup]];
-  return head('لوحة التحكم')+`<div class="stats"><div class="stat hi"><b>${st}</b><span>طالب</span></div><div class="stat"><b>${te}</b><span>معلم</span></div><div class="stat"><b>${se}</b><span>فصل</span></div><div class="stat"><b>${su}</b><span>مادة</span></div><div class="stat"><b>${abs}</b><span>غياب طلاب اليوم</span></div><div class="stat"><b>${tAbs}</b><span>غياب معلمين اليوم</span></div></div>
+  return head('لوحة التحكم')+`<div class="stats"><div class="stat hi"><b>${st}</b><span>طالب</span></div><a class="stat" href="#cash" style="text-decoration:none;color:inherit"><b>${money(boxBal())}</b><span>رصيد الصندوق (${esc(CUR())})</span></a><div class="stat"><b>${te}</b><span>معلم</span></div><div class="stat"><b>${se}</b><span>فصل</span></div><div class="stat"><b>${su}</b><span>مادة</span></div><div class="stat"><b>${abs}</b><span>غياب طلاب اليوم</span></div><div class="stat"><b>${tAbs}</b><span>غياب معلمين اليوم</span></div></div>
+  ${quickNav()}
   <div class="grid" style="margin-top:18px"><div class="card"><h3>خطوات تجهيز النظام</h3>${steps.map(([k,t,ok])=>`<p style="margin:6px 0"><span class="tag ${ok?'ok':''}">${ok?'تم':'لم يتم'}</span> <a href="#${k}">${t}</a></p>`).join('')}</div>
   <div class="card"><h3>الاختبارات الجارية والقادمة</h3>${(()=>{const n=nowLocal();const ex=all('exams').filter(e=>e.published&&(!e.end||e.end>=n));return ex.length?ex.map(e=>`<p style="margin:6px 0"><b>${esc(e.title)}</b> <span class="mute small">${esc(subName(e.subjectId))} · ${esc((e.start||'').replace('T',' '))}</span></p>`).join(''):'<p class="mute">لا توجد اختبارات منشورة حالياً.</p>'})()}
   ${c.lastBackup?`<p class="small mute">آخر نسخة احتياطية: ${esc(c.lastBackup)}</p>`:'<p class="small"><a href="#backup">لم تُؤخذ نسخة احتياطية بعد</a></p>'}</div></div>`}
@@ -1079,8 +1086,8 @@ B.audit=async m=>{if(mode!=='sb')return;['af','at','aa'].forEach(k=>{m.querySele
 /* ================= المالية ================= */
 const money=n=>(Math.round((+n||0)*100)/100).toLocaleString('ar',{minimumFractionDigits:0,maximumFractionDigits:2});
 const CUR=()=>cfg().currency||'ريال';
-const INCATS=['رسوم دراسية','رسوم نقل','رسوم أنشطة','تبرعات','إيرادات أخرى'];
-const OUTCATS=['رواتب','إيجار','كهرباء ومياه','صيانة','قرطاسية ومستلزمات','نقل','أنشطة','مصروفات أخرى'];
+const INCATS=['رسوم دراسية','رسوم نقل','رسوم أنشطة','تبرعات','إيرادات أخرى','تسوية جرد'];
+const OUTCATS=['رواتب','إيجار','كهرباء ومياه','صيانة','قرطاسية ومستلزمات','نقل','أنشطة','مصروفات أخرى','تسوية جرد'];
 const METHODS=['نقداً','تحويل بنكي','شبكة / بطاقة','شيك'];
 const feeOf=s=>{const sec=get('sections',s.sectionId);const f=get('fees','lv_'+sec?.levelId);return Math.max(0,(+f?.amount||0)-(+s.discount||0))};
 const paidOf=sid=>all('fin').filter(t=>t.type==='in'&&t.studentId===sid).reduce((a,t)=>a+(+t.amount||0),0);
@@ -1093,11 +1100,12 @@ function txForm(type,preset={}){const cats=type==='in'?INCATS:OUTCATS;
  if(type==='in')fields.push({k:'studentId',t:'الطالب',type:'select',ph:'— بدون طالب —',options:sortBy(all('students')).map(s=>({id:s.id,name:s.name+' · '+secLabel(s.sectionId)}))});
  else fields.push({k:'teacherId',t:'المعلم (للرواتب)',type:'select',ph:'— لا يوجد —',options:sortBy(all('teachers')).map(t=>({id:t.id,name:t.name}))},{k:'payee',t:'المستفيد / الجهة'});
  fields.push({k:'note',t:'البيان / ملاحظات'});
- form(type==='in'?'تسجيل مبلغ مستلم':'تسجيل مصروف',fields,preset,async o=>{if(!(o.amount>0))throw new Error('أدخل مبلغاً صحيحاً');
+ let warned=false;form(type==='in'?'سند قبض: تسجيل مبلغ مستلم':'سند صرف: تسجيل مصروف',fields,preset,async o=>{if(!(o.amount>0))throw new Error('أدخل مبلغاً صحيحاً');
+  if(type==='out'&&!warned){const bal=boxBal()+(preset.id&&preset.type==='out'?(+preset.amount||0):0);if(o.amount>bal){warned=true;throw new Error(`المبلغ أكبر من رصيد الصندوق الحالي (${money(bal)} ${CUR()}). اضغط «حفظ» مرة أخرى للتأكيد.`)}}
   const t={...preset,...o,id:preset.id||uid(),type,no:preset.no||nextNo(type),by:me.id,byName:me.name};if(type==='out'&&t.teacherId&&!t.payee)t.payee=tName(t.teacherId);
-  await put('fin',t);if(type==='in'&&!preset.id&&await ask('تم الحفظ. تحميل سند القبض PDF؟','تحميل',false))makePdf('سند قبض '+t.no,[receiptHtml(t)])})}
+  await put('fin',t);if(!preset.id&&await ask(type==='in'?'تم الحفظ. تحميل سند القبض PDF؟':'تم الحفظ. تحميل سند الصرف PDF؟','تحميل',false))voucherPdf(t)})}
 V.finance=()=>{const tab=F.ftab||'sum';const c=cfg();
- const tabs=`<div class="row noprint" style="margin-bottom:12px"><span class="auto seg">${[['sum','الملخص'],['fees','رسوم الطلاب'],['in','المقبوضات'],['out','المصروفات'],['pay','الرواتب']].map(([k,t])=>`<button data-tab="${k}" data-v="E" class="${tab===k?'on':''}">${t}</button>`).join('')}</span></div>`;
+ const tabs=`<div class="row noprint" style="margin-bottom:12px"><span class="auto seg">${[['sum','الملخص'],['fees','رسوم الطلاب'],['pay','رواتب المعلمين'],['in','المقبوضات'],['out','المصروفات']].map(([k,t])=>`<button data-tab="${k}" data-v="E" class="${tab===k?'on':''}">${t}</button>`).join('')}</span></div>`;
  const from=F.ff||today().slice(0,5)+'01-01',to=F.fto||today();const inRange=t=>t.date>=from&&t.date<=to;
  const range=`<label class="f">من<input type="date" id="ff" value="${from}"></label><label class="f">إلى<input type="date" id="fto" value="${to}"></label>`;
  const acts='<button class="p auto" id="fin">+ مبلغ مستلم</button><button class="auto" id="fout">+ مصروف</button>';
@@ -1120,7 +1128,7 @@ V.finance=()=>{const tab=F.ftab||'sum';const c=cfg();
  if(tab==='in'||tab==='out'){const T=all('fin').filter(t=>t.type===tab&&inRange(t)).sort((a,b)=>ar(b.date,a.date)||(b.no||0)-(a.no||0));const sum=T.reduce((a,t)=>a+(+t.amount||0),0);
   FIN.rows=[['رقم','التاريخ',tab==='in'?'من':'إلى','البند','طريقة الدفع','البيان','المبلغ'],...T.map(t=>[t.no||'',t.date,tab==='in'?(get('students',t.studentId)?.name||t.payer||''):(t.payee||tName(t.teacherId)),t.cat,t.method||'',t.note||'',r1(t.amount)]),['','','','','','الإجمالي',r1(sum)]];FIN.title=(tab==='in'?'المقبوضات ':'المصروفات ')+from+' - '+to;
   return head('المالية',acts+exportBtns('fe'))+tabs+`<div class="row card" style="margin-bottom:14px">${range}</div><p><b>الإجمالي: ${money(sum)} ${esc(CUR())}</b> · ${T.length} حركة</p>
-  ${T.length?`<div class="scroll"><table class="stack"><thead><tr>${FIN.rows[0].map(h=>`<th>${h}</th>`).join('')}<th></th></tr></thead><tbody>${T.map((t,i)=>`<tr>${FIN.rows[i+1].map((v,j)=>`<td>${esc(j===6?money(v):v)}</td>`).join('')}<td style="white-space:nowrap">${tab==='in'?`<button class="s" data-rcpt="${t.id}">سند</button> `:''}<button class="s" data-edt="${t.id}">تعديل</button> <button class="s d" data-dtx="${t.id}">حذف</button></td></tr>`).join('')}</tbody></table></div>`:empty('لا توجد حركات في هذه الفترة.')}`}
+  ${T.length?`<div class="scroll"><table class="stack"><thead><tr>${FIN.rows[0].map(h=>`<th>${h}</th>`).join('')}<th></th></tr></thead><tbody>${T.map((t,i)=>`<tr>${FIN.rows[i+1].map((v,j)=>`<td>${esc(j===6?money(v):v)}</td>`).join('')}<td style="white-space:nowrap"><button class="s" data-rcpt="${t.id}">سند</button> <button class="s" data-edt="${t.id}">تعديل</button> <button class="s d" data-dtx="${t.id}">حذف</button></td></tr>`).join('')}</tbody></table></div>`:empty('لا توجد حركات في هذه الفترة.')}`}
  // الرواتب
  const month=F.fm||today().slice(0,7);const T=sortBy(all('teachers'));
  const paid=tid=>all('fin').filter(t=>t.type==='out'&&t.cat==='رواتب'&&t.teacherId===tid&&t.month===month);
@@ -1139,7 +1147,7 @@ B.finance=m=>{m.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{setF('f
  m.querySelectorAll('[data-hist]').forEach(b=>{b.onclick=()=>{const s=get('students',b.dataset.hist);const T=all('fin').filter(t=>t.studentId===s.id).sort((a,b)=>ar(a.date,b.date));
   const bx=modal(`<h2>سجل مدفوعات ${esc(s.name)}</h2><p>الرسوم: ${money(feeOf(s))} · المدفوع: ${money(paidOf(s.id))} · المتبقي: <b>${money(feeOf(s)-paidOf(s.id))}</b> ${esc(CUR())}</p>${T.length?`<table><thead><tr><th>رقم</th><th>التاريخ</th><th>البند</th><th>المبلغ</th><th></th></tr></thead><tbody>${T.map(t=>`<tr><td>${t.no||''}</td><td>${esc(t.date)}</td><td>${esc(t.cat)}</td><td>${money(t.amount)}</td><td><button class="s" data-r="${t.id}">سند PDF</button></td></tr>`).join('')}</tbody></table>`:'<p class="mute">لا توجد مدفوعات.</p>'}<div class="acts"><button data-close>إغلاق</button></div>`,true);
   bx.querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>{const t=get('fin',x.dataset.r);makePdf('سند قبض '+t.no,[receiptHtml(t)])})}});
- m.querySelectorAll('[data-rcpt]').forEach(b=>b.onclick=()=>{const t=get('fin',b.dataset.rcpt);makePdf('سند قبض '+t.no,[receiptHtml(t)])});
+ m.querySelectorAll('[data-rcpt]').forEach(b=>b.onclick=()=>voucherPdf(get('fin',b.dataset.rcpt)));
  m.querySelectorAll('[data-edt]').forEach(b=>b.onclick=()=>{const t=get('fin',b.dataset.edt);txForm(t.type,t)});
  m.querySelectorAll('[data-dtx]').forEach(b=>b.onclick=async()=>{if(await ask('حذف هذه الحركة المالية؟','حذف'))del('fin',b.dataset.dtx)});
  m.querySelectorAll('[data-sal]').forEach(i=>i.onchange=()=>{put('payroll',{id:i.dataset.sal,salary:Math.max(0,+i.value||0)},true).catch(()=>{});pend=true;toast('تم حفظ الراتب')});
@@ -1254,6 +1262,46 @@ B.ranks=m=>{['kt','ks','ksub','kn'].forEach(k=>{const e=m.querySelector('#'+k);i
  m.querySelector('#kc').onclick=()=>{if(!RK.list.length)return toast('لا يوجد طلاب');makePdf('شهادات تقدير - '+RK.sub,RK.list.map(cert),true)};
  m.querySelectorAll('[data-kc]').forEach(b=>b.onclick=()=>{const r=RK.list[+b.dataset.kc];makePdf('شهادة تقدير - '+r.s.name,[cert(r)],true)})};
 
+/* ================= صندوق المدرسة ================= */
+const boxOpen=()=>get('fin','box_open')||{amount:0,date:''};
+const txs=()=>all('fin').filter(t=>t.type==='in'||t.type==='out');
+const boxBal=(until)=>{let b=+boxOpen().amount||0;txs().forEach(t=>{if(until&&t.date>until)return;b+=(t.type==='in'?1:-1)*(+t.amount||0)});return b};
+const txParty=t=>t.type==='in'?(get('students',t.studentId)?.name||t.payer||''):(t.payee||tName(t.teacherId)||'');
+function payHtml(t){const c=cfg();return pdfHead('سند صرف','رقم '+(t.no||'—')+' · '+t.date)+`<div class="box"><p>صرفنا إلى: <b>${esc(txParty(t)||'—')}</b></p><p>مبلغ وقدره: <b>${money(t.amount)} ${esc(CUR())}</b></p><p>وذلك عن: <b>${esc(t.cat)}</b>${t.note?' · '+esc(t.note):''}</p><p>طريقة الدفع: <b>${esc(t.method||'')}</b></p></div><div class="sig"><p>المستلم<br><br>....................</p><p>أمين الصندوق<br>${esc(t.byName||'')}<br>....................</p><p>مدير المدرسة<br>${esc(c.principal||'')}<br>....................</p></div>`}
+const voucherPdf=t=>t.type==='in'?makePdf('سند قبض '+t.no,[receiptHtml(t)]):makePdf('سند صرف '+t.no,[payHtml(t)]);
+const BOX={};
+V.cash=()=>{const from=F.cf||today().slice(0,8)+'01',to=F.ct||today(),meth=F.cm||'';const d=today();
+ const T=txs().filter(t=>t.date>=from&&t.date<=to&&(!meth||t.method===meth)).sort((a,b)=>ar(a.date,b.date)||(a.type===b.type?(a.no||0)-(b.no||0):a.type==='in'?-1:1));
+ const prev=meth?0:boxBal(prevDay(from));let run=prev,tin=0,tout=0;
+ const rows=T.map(t=>{const a=+t.amount||0;if(t.type==='in'){run+=a;tin+=a}else{run-=a;tout+=a}return{t,run}});
+ const ti=txs().filter(t=>t.date===d&&t.type==='in').reduce((a,t)=>a+(+t.amount||0),0),to2=txs().filter(t=>t.date===d&&t.type==='out').reduce((a,t)=>a+(+t.amount||0),0);
+ BOX.rows=[['التاريخ','نوع السند','رقم','الجهة','البند','البيان','طريقة الدفع','وارد','منصرف','الرصيد'],...(meth?[]:[[from,'رصيد سابق','','','','','','','',r1(prev)]]),...rows.map(({t,run})=>[t.date,t.type==='in'?'قبض':'صرف',t.no||'',txParty(t),t.cat||'',t.note||'',t.method||'',t.type==='in'?r1(t.amount):'',t.type==='out'?r1(t.amount):'',meth?'':r1(run)]),['','','','','','','الإجمالي',r1(tin),r1(tout),meth?r1(tin-tout):r1(run)]];
+ BOX.title='دفتر صندوق المدرسة '+from+' - '+to+(meth?' ('+meth+')':'');
+ const o=boxOpen();
+ return head('صندوق المدرسة','<button class="p auto" id="bxIn">+ سند قبض</button><button class="auto" id="bxOut">+ سند صرف</button><button class="auto" id="bxCount">جرد الصندوق</button>'+exportBtns('bx'))+
+ `<div class="stats" style="margin-bottom:14px"><div class="stat hi"><b>${money(boxBal())}</b><span>رصيد الصندوق الحالي (${esc(CUR())})</span></div><div class="stat"><b>${money(ti)}</b><span>مقبوضات اليوم</span></div><div class="stat"><b>${money(to2)}</b><span>مصروفات اليوم</span></div><div class="stat"><b>${money(+o.amount||0)}</b><span>الرصيد الافتتاحي <a href="#" id="bxOpen" class="small">تعديل</a></span></div></div>
+ <div class="row card noprint" style="margin-bottom:14px"><label class="f">من<input type="date" id="cf" value="${from}"></label><label class="f">إلى<input type="date" id="ct" value="${to}"></label><label class="f">طريقة الدفع<select id="cm"><option value="">الكل</option>${METHODS.map(m=>`<option${m===meth?' selected':''}>${m}</option>`).join('')}</select></label>
+ <span class="auto seg">${[['d','اليوم'],['m','هذا الشهر'],['y','هذا العام']].map(([k,t])=>`<button data-rg="${k}" data-v="E">${t}</button>`).join('')}</span></div>
+ <p><b>الوارد: ${money(tin)}</b> · <b>المنصرف: ${money(tout)}</b> · ${T.length} حركة</p>
+ ${T.length||!meth?`<div class="scroll"><table class="stack"><thead><tr><th>التاريخ</th><th>السند</th><th>الجهة</th><th>البند والبيان</th><th>وارد</th><th>منصرف</th>${meth?'':'<th>الرصيد</th>'}<th></th></tr></thead><tbody>
+ ${meth?'':`<tr style="background:var(--panel)"><td>${esc(from)}</td><td colspan="5"><b>رصيد سابق (مرحّل)</b></td><td><b>${money(prev)}</b></td><td></td></tr>`}
+ ${rows.map(({t,run})=>`<tr><td>${esc(t.date)}</td><td><span class="tag ${t.type==='in'?'ok':''}">${t.type==='in'?'قبض':'صرف'} ${t.no||''}</span></td><td>${esc(txParty(t))}</td><td>${esc(t.cat||'')}${t.note?` <span class="mute small">· ${esc(t.note)}</span>`:''}<span class="mute small"> · ${esc(t.method||'')}</span></td><td style="color:var(--ok);font-weight:600">${t.type==='in'?money(t.amount):''}</td><td style="color:var(--bad);font-weight:600">${t.type==='out'?money(t.amount):''}</td>${meth?'':`<td><b>${money(run)}</b></td>`}<td style="white-space:nowrap"><button class="s" data-vc="${t.id}">سند</button> <button class="s" data-edt="${t.id}">تعديل</button> <button class="s d" data-dtx="${t.id}">حذف</button></td></tr>`).join('')}
+ </tbody></table></div>`:empty('لا توجد حركات في هذه الفترة.')}`};
+const prevDay=d=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()-1);return x.toISOString().slice(0,10)};
+B.cash=m=>{['cf','ct','cm'].forEach(k=>{const e=m.querySelector('#'+k);e.onchange=()=>{setF(k,e.value);render()}});
+ m.querySelectorAll('[data-rg]').forEach(b=>b.onclick=()=>{const d=today();setF('ct',d);setF('cf',b.dataset.rg==='d'?d:b.dataset.rg==='m'?d.slice(0,8)+'01':d.slice(0,5)+'01-01');render()});
+ m.querySelector('#bxIn').onclick=()=>txForm('in',{method:'نقداً'});m.querySelector('#bxOut').onclick=()=>txForm('out',{method:'نقداً'});
+ m.querySelector('#bxOpen').onclick=e=>{e.preventDefault();const o=boxOpen();form('الرصيد الافتتاحي للصندوق',[{k:'amount',t:'المبلغ الموجود في الصندوق عند بدء استخدام النظام ('+CUR()+')',type:'number',min:0},{k:'date',t:'التاريخ',type:'date',def:today()}],o,v=>put('fin',{id:'box_open',type:'open',amount:v.amount||0,date:v.date||today()},true).then(()=>{pend=true;render()}))};
+ m.querySelector('#bxCount').onclick=()=>{const bal=boxBal();form('جرد الصندوق',[{k:'actual',t:'المبلغ الموجود فعلياً في الصندوق ('+CUR()+')',type:'number',min:0,req:1}],{},async v=>{const diff=r1((v.actual||0)-bal);
+  if(!diff){toast('الصندوق مطابق للرصيد الدفتري ✓');return}
+  if(!await ask(`الرصيد الدفتري ${money(bal)} والموجود فعلياً ${money(v.actual)}. الفرق ${diff>0?'زيادة':'عجز'} ${money(Math.abs(diff))} ${CUR()}. تسجيل سند تسوية بالفرق؟`,'تسجيل التسوية',false))return;
+  const type=diff>0?'in':'out';await put('fin',{id:uid(),type,no:nextNo(type),date:today(),amount:Math.abs(diff),cat:'تسوية جرد',method:'نقداً',payer:'جرد الصندوق',payee:'جرد الصندوق',note:diff>0?'زيادة في الصندوق':'عجز في الصندوق',by:me.id,byName:me.name});toast('تم تسجيل التسوية')},
+  `<p>الرصيد الدفتري الحالي: <b>${money(bal)} ${esc(CUR())}</b>. عُدّ النقد الموجود واكتبه هنا لمقارنته.</p>`)};
+ m.querySelectorAll('[data-vc]').forEach(b=>b.onclick=()=>voucherPdf(get('fin',b.dataset.vc)));
+ m.querySelectorAll('[data-edt]').forEach(b=>b.onclick=()=>{const t=get('fin',b.dataset.edt);txForm(t.type,t)});
+ m.querySelectorAll('[data-dtx]').forEach(b=>b.onclick=async()=>{if(await ask('حذف هذه الحركة من الصندوق؟','حذف'))del('fin',b.dataset.dtx)});
+ m.querySelector('#bxx').onclick=()=>exportXlsx(BOX.title,BOX.rows,'الصندوق');
+ m.querySelector('#bxp').onclick=()=>makePdf(BOX.title,tablePages(BOX.title,'المبالغ بالـ'+CUR(),BOX.rows,22),true)};
 /* ================= مقترحات للمطور ================= */
 const DEV={name:'باسم الحمادي',mail:'bsmsoft8@gmail.com',wa:'967774728689',waShow:'774728689'};
 const devMsg=(k,t)=>{const c=cfg();return `${k}\n\n${t}\n\n— ${me?.name||''} (${ROLE[me?.role]||''})${c.name?' · '+c.name:''}`};
