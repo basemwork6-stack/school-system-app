@@ -80,7 +80,8 @@ header.top button{background:transparent;color:#fff;border-color:#2a4c70}}
 .tt td.click{cursor:pointer}.tt td.click:hover{outline:2px solid var(--sun)}
 .tt td small{display:block;color:var(--mute);font-size:12px}
 /* attendance */
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow-x:auto;max-width:100%;scrollbar-width:thin}.seg button{white-space:nowrap;flex:0 0 auto}
+html{overflow-x:clip}.head>*{max-width:100%}.head .row{flex-wrap:wrap}
 .seg button{border:0;border-radius:0;min-height:36px;padding:4px 10px;background:transparent;font-size:14px}
 .seg button.on[data-v=P]{background:var(--ok);color:#fff}.seg button.on[data-v=A]{background:var(--bad);color:#fff}
 .seg button.on[data-v=L]{background:var(--warn);color:#fff}.seg button.on[data-v=E]{background:var(--navy2);color:#fff}
@@ -1257,9 +1258,9 @@ V.ranks=()=>{const c=cfg();const T=F.kt??'0';const allowed=isAdmin()?sectionsSor
 const RK={};
 B.ranks=m=>{['kt','ks','ksub','kn'].forEach(k=>{const e=m.querySelector('#'+k);if(e)e.onchange=()=>{setF(k,e.value);if(k==='ks')setF('ksub','');render()}});
  const cert=r=>studentCert(r.s,{rank:r.rank,avg:r1(r.v),term:RK.term,subject:RK.subj});
- m.querySelector('#kx').onclick=()=>exportXlsx(RK.title+' - '+RK.sub,RK.rows,'الترتيب');
- m.querySelector('#kp').onclick=()=>makePdf(RK.title,tablePages(RK.title,RK.sub,RK.rows,24));
- m.querySelector('#kc').onclick=()=>{if(!RK.list.length)return toast('لا يوجد طلاب');makePdf('شهادات تقدير - '+RK.sub,RK.list.map(cert),true)};
+ if(m.querySelector('#kx'))m.querySelector('#kx').onclick=()=>exportXlsx(RK.title+' - '+RK.sub,RK.rows,'الترتيب');
+ if(m.querySelector('#kp'))m.querySelector('#kp').onclick=()=>makePdf(RK.title,tablePages(RK.title,RK.sub,RK.rows,24));
+ if(m.querySelector('#kc'))m.querySelector('#kc').onclick=()=>{if(!RK.list.length)return toast('لا يوجد طلاب');makePdf('شهادات تقدير - '+RK.sub,RK.list.map(cert),true)};
  m.querySelectorAll('[data-kc]').forEach(b=>b.onclick=()=>{const r=RK.list[+b.dataset.kc];makePdf('شهادة تقدير - '+r.s.name,[cert(r)],true)})};
 
 /* ================= صندوق المدرسة ================= */
