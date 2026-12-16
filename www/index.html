@@ -291,12 +291,14 @@ const NAV=[
  {k:'timetable',t:'جدول الحصص',r:ALL4},
  {k:'grades',t:'الدرجات',r:ALL4},
  {k:'results',t:'النتائج والشهادات',r:ALL4},
+ {k:'ranks',t:'الأوائل والترتيب',r:['admin','teacher']},
  {k:'attendance',t:'الحضور والغياب',r:ALL4},
  {k:'evals',t:'تقييم الأداء',r:ALL4},
  {k:'exams',t:'الاختبارات الإلكترونية',r:['admin','teacher','student']},
  {k:'books',t:'الكتب المدرسية',r:ALL4},
  {k:'fees',t:'الرسوم الدراسية',r:['student','parent']},
  {k:'finance',t:'المالية',r:['admin']},
+ {k:'templates',t:'النماذج والشهادات',r:['admin']},
  {k:'users',t:'المستخدمون',r:['admin']},
  {k:'audit',t:'سجل المراقبة',r:['admin']},
  {k:'backup',t:'النسخ الاحتياطي',r:['admin']},
@@ -846,20 +848,24 @@ async function exportXlsx(name,rows,sheet){try{await loadLib('xlsx')}catch(e){re
 const PDFCSS=`*{box-sizing:border-box}.pg{background:#fff;color:#111;font-family:Tahoma,"Segoe UI","Noto Naskh Arabic","Noto Sans Arabic",Arial,sans-serif;font-size:13px;line-height:1.55;padding:34px 40px}
 .pg h1{font-size:21px;margin:0 0 4px}.pg h2{font-size:16px;margin:14px 0 6px}.pg p{margin:4px 0}.pg table{width:100%;border-collapse:collapse;margin-top:8px}.pg th,.pg td{border:1px solid #666;padding:5px 6px;text-align:center}.pg th{background:#e6edf5}
 .pg .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #0f2b46;padding-bottom:8px;margin-bottom:12px}.pg .mute{color:#555}.pg .sig{display:flex;justify-content:space-between;margin-top:44px}.pg .tot td{font-weight:bold;background:#f4f4f4}.pg .bad{color:#b00020}.pg .box{border:1px solid #999;padding:8px 10px;margin-top:10px}`;
-function pdfHead(title,sub=''){const c=cfg();return `<div class="hd"><div><h1>${esc(c.name||'')}</h1><p class="mute">${esc(c.region||'')}${c.region&&c.year?' · ':''}${c.year?'العام الدراسي '+esc(c.year):''}</p></div><div style="text-align:left"><h2 style="margin:0">${esc(title)}</h2><p class="mute">${esc(sub)}</p></div></div>`}
 async function makePdf(name,pages,landscape){
  try{await loadLib('pdf')}catch(e){return toast(e.message)}
  toast('جارٍ إنشاء ملف PDF…');const W=landscape?1123:794;
  const host=document.createElement('div');host.style.cssText='position:fixed;left:-20000px;top:0;direction:ltr';document.body.appendChild(host);const canv=[];
- try{for(const html of pages){host.innerHTML=`<div class="pg" dir="rtl" style="width:${W}px"><style>${PDFCSS}</style>${html}</div>`;
-  const el=host.firstElementChild;const h=Math.max(200,el.offsetHeight);const x=new XMLSerializer().serializeToString(el);
+ try{for(const html of pages){const ft=tpl().footer;host.innerHTML=`<div class="pg" dir="rtl" style="width:${W}px"><style>${PDFCSS}</style>${html}${ft?`<div style="margin-top:16px;border-top:1px solid #999;padding-top:4px;text-align:center;font-size:11px;color:#555">${esc(ft)}</div>`:''}</div>`;
+  const el=host.firstElementChild;const h=Math.max(200,el.offsetHeight);const er=el.getBoundingClientRect();
+  const ims=[...el.querySelectorAll('img')].map(im=>{const r=im.getBoundingClientRect();const o={src:im.src,x:r.left-er.left,y:r.top-er.top,w:r.width,h:r.height};const d=document.createElement('span');d.style.cssText=`display:inline-block;width:${r.width}px;height:${r.height}px`;im.replaceWith(d);return o});
+  const x=new XMLSerializer().serializeToString(el);
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${h}"><foreignObject width="100%" height="100%">${x}</foreignObject></svg>`;
   const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await img.decode();
-  const c=document.createElement('canvas');c.width=W*2;c.height=h*2;const g=c.getContext('2d');g.scale(2,2);g.fillStyle='#fff';g.fillRect(0,0,W,h);g.drawImage(img,0,0);canv.push(c)}}
+  const c=document.createElement('canvas');c.width=W*2;c.height=h*2;const g=c.getContext('2d');g.scale(2,2);g.fillStyle='#fff';g.fillRect(0,0,W,h);g.drawImage(img,0,0);
+  for(const o of ims){try{const li=new Image();li.src=o.src;await li.decode();const k=Math.min(o.w/li.naturalWidth,o.h/li.naturalHeight)||1;const dw=li.naturalWidth*k,dh=li.naturalHeight*k;g.drawImage(li,o.x+(o.w-dw)/2,o.y+(o.h-dh)/2,dw,dh)}catch(e){}}
+  canv.push(c)}}
  catch(e){host.remove();return toast('تعذّر إنشاء ملف PDF على هذا الجهاز')}
  host.remove();
  const blank=document.createElement('canvas');blank.width=blank.height=2;
  const pdf=await html2pdf().set({margin:0,jsPDF:{format:'a4',unit:'pt',orientation:landscape?'landscape':'portrait'}}).from(blank,'canvas').toPdf().get('pdf');
+ while(pdf.getNumberOfPages()>1)pdf.deletePage(pdf.getNumberOfPages());pdf.setPage(1);
  const pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight();
  canv.forEach((c,i)=>{if(i)pdf.addPage();pdf.setFillColor(255,255,255);pdf.rect(0,0,pw,ph,'F');const s=Math.min(pw/c.width,ph/c.height);pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',(pw-c.width*s)/2,0,c.width*s,c.height*s)});
  await saveFile(name+'.pdf',pdf.output('blob'))}
@@ -954,18 +960,18 @@ function cardHtml(r,term,secCount){const c=cfg();const s=r.s;const terms=c.terms
  const rows=term==='all'?r.per.map(p=>`<tr><td style="text-align:right">${esc(p.sub.name)}</td>${terms.map((_,i)=>`<td>${r1(subjPct(s.id,p.sub.id,i))??'—'}</td>`).join('')}<td><b>${r1(p.pct)??'—'}</b></td><td>${p.pct==null?'—':gradeWord(p.pct)}</td></tr>`).join('')
   :r.per.map(p=>{const g=get('grades',gid(+term,s.id,p.sub.id));return `<tr><td style="text-align:right">${esc(p.sub.name)}</td>${c.parts.map(x=>`<td>${g?.v?.[x.k]??'—'}</td>`).join('')}<td><b>${hasGrade(g)?gTotal(g):'—'}</b></td><td>${p.pct==null?'—':gradeWord(p.pct)}</td></tr>`}).join('');
  const hdr=term==='all'?`<th>المادة</th>${terms.map(t=>`<th>${esc(t)} (%)</th>`).join('')}<th>المعدل (%)</th><th>التقدير</th>`:`<th>المادة</th>${c.parts.map(x=>`<th>${esc(x.n)} (${x.max})</th>`).join('')}<th>المجموع (${gMax()})</th><th>التقدير</th>`;
- return pdfHead('شهادة '+termLabel(term))+`<div class="row" style="display:flex;justify-content:space-between;flex-wrap:wrap"><p>اسم الطالب: <b>${esc(s.name)}</b></p><p>رقم الطالب: <b>${esc(s.num||'—')}</b></p><p>الصف والفصل: <b>${esc(secLabel(s.sectionId))}</b></p></div>
+ return pdfHead(tpl().cardTitle+' - '+termLabel(term))+`<div class="row" style="display:flex;justify-content:space-between;flex-wrap:wrap"><p>اسم الطالب: <b>${esc(s.name)}</b></p><p>رقم الطالب: <b>${esc(s.num||'—')}</b></p><p>الصف والفصل: <b>${esc(secLabel(s.sectionId))}</b></p></div>
  <table><thead><tr>${hdr}</tr></thead><tbody>${rows}</tbody></table>
  <div class="box"><p>المعدل العام: <b>${r1(r.avg)??'—'}%</b> · التقدير العام: <b>${r.avg==null?'—':gradeWord(r.avg)}</b> · الترتيب في الفصل: <b>${r.rank?r.rank+' من '+secCount:'—'}</b></p><p>النتيجة: <b class="${r.fails?'bad':''}">${esc(r.status)}</b> · أيام الغياب: <b>${absences(s.id)}</b></p></div>
- <div class="sig"><p>رائد الفصل<br><br>....................</p><p>مدير المدرسة<br>${esc(c.principal||'')}<br>....................</p></div>`}
+ ${sigHtml()}`}
 V.results=()=>{const c=cfg();const T=F.rtm??'0';
  const termSel=`<label class="f">الفترة<select id="rtm">${c.terms.map((t,i)=>`<option value="${i}"${String(i)===T?' selected':''}>${esc(t)}</option>`).join('')}<option value="all"${T==='all'?' selected':''}>نتيجة نهاية العام (معدل الفصلين)</option></select></label>`;
  if(isLearner()){const s=myStudent();if(!s)return head('النتائج')+childBar()+empty('لا يوجد طالب مرتبط بحسابك.');
   const ok=T==='all'?c.terms.every((_,i)=>published(i)):published(T);
   if(!ok)return head('النتائج والشهادات')+childBar()+`<div class="row card" style="margin-bottom:14px">${termSel}</div>`+empty('لم تُعلن نتيجة هذه الفترة بعد. ستظهر هنا فور اعتمادها من إدارة المدرسة.');
   const sec=stuOf(s.sectionId).map(x=>studentResult(x,T));rankIn(sec);const r=sec.find(x=>x.s.id===s.id)||rankIn([studentResult(s,T)])[0];
-  RES.cards=[cardHtml(r,T,sec.length)];RES.name='شهادة-'+s.name;
-  return head('النتائج والشهادات','<button class="p auto" id="cardPdf">تحميل الشهادة PDF</button>')+childBar()+`<div class="row card" style="margin-bottom:14px">${termSel}</div>
+  RES.cards=[cardHtml(r,T,sec.length)];RES.name='شهادة-'+s.name;RES.studs=[s];
+  return head('النتائج والشهادات','<button class="p auto" id="cardPdf">تحميل الشهادة PDF</button><button class="auto" id="trPdf">كشف الدرجات PDF</button>')+childBar()+`<div class="row card" style="margin-bottom:14px">${termSel}</div>
   <div class="stats" style="margin-bottom:14px"><div class="stat hi"><b>${r1(r.avg)??'—'}%</b><span>المعدل العام</span></div><div class="stat"><b>${r.avg==null?'—':gradeWord(r.avg)}</b><span>التقدير</span></div><div class="stat"><b>${r.rank?r.rank+' / '+sec.length:'—'}</b><span>الترتيب في الفصل</span></div><div class="stat"><b>${esc(r.status)}</b><span>النتيجة</span></div></div>
   <div class="scroll"><table class="stack"><thead><tr><th>المادة</th><th>النسبة %</th><th>التقدير</th></tr></thead><tbody>${r.per.map(p=>`<tr><td>${esc(p.sub.name)}</td><td>${r1(p.pct)??'—'}</td><td>${p.pct==null?'—':gradeWord(p.pct)}</td></tr>`).join('')}</tbody></table></div>`}
  const allowedSecs=isAdmin()?sectionsSorted():sectionsSorted().filter(x=>myAssigns().some(a=>a.sectionId===x.id));
@@ -979,9 +985,9 @@ V.results=()=>{const c=cfg();const T=F.rtm??'0';
  const sort=F.rso||'rank';if(sort==='rank')res.sort((a,b)=>(a.lvRank??1e9)-(b.lvRank??1e9));else res.sort((a,b)=>ar(a.s.name,b.s.name));
  const pass=res.filter(r=>r.complete&&!r.fails).length,fail=res.filter(r=>r.fails).length,inc=res.length-pass-fail;const avgs=res.map(r=>r.avg).filter(x=>x!=null);
  RES.rows=[['الترتيب','الطالب','الفصل',...subs.map(s=>s.name),'المعدل %','التقدير','النتيجة'],...res.map(r=>[r.lvRank??'',r.s.name,get('sections',r.s.sectionId)?.name||'',...subs.map(su=>r1(r.per.find(p=>p.sub.id===su.id)?.pct)??''),r1(r.avg)??'',r.avg==null?'':gradeWord(r.avg),r.status])];
- RES.cards=res.slice().sort((a,b)=>ar(a.s.sectionId,b.s.sectionId)||ar(a.s.name,b.s.name)).map(r=>cardHtml(r,T,r.secN));RES.title='كشف '+termLabel(T);RES.sub=levelName(lv)+(sc==='*'?' · كل الفصول':' / '+get('sections',sc).name);
+ RES.cards=res.slice().sort((a,b)=>ar(a.s.sectionId,b.s.sectionId)||ar(a.s.name,b.s.name)).map(r=>cardHtml(r,T,r.secN));RES.title=tpl().resTitle+' - '+termLabel(T);RES.studs=res.map(r=>r.s);RES.sub=levelName(lv)+(sc==='*'?' · كل الفصول':' / '+get('sections',sc).name);
  const pubBtn=isAdmin()&&T!=='all'?`<button class="auto ${published(T)?'d':'p'}" id="pub">${published(T)?'إلغاء إعلان النتيجة':'إعلان النتيجة للطلاب وأولياء الأمور'}</button>`:'';
- return head('النتائج والشهادات',pubBtn+'<button class="auto" id="rx">Excel</button><button class="auto" id="rp">كشف PDF</button><button class="auto" id="cardPdf">الشهادات PDF</button>')+
+ return head('النتائج والشهادات',pubBtn+'<button class="auto" id="rx">Excel</button><button class="auto" id="rp">كشف PDF</button><button class="auto" id="cardPdf">الشهادات PDF</button><button class="auto" id="trPdf">كشوف الدرجات PDF</button>')+
  `<div class="row card noprint" style="margin-bottom:14px">${termSel}<label class="f">الصف<select id="rl">${L.map(l=>`<option value="${l.id}"${l.id===lv?' selected':''}>${esc(l.name)}</option>`).join('')}</select></label>
  <label class="f">الفصل<select id="rsc">${secs.length>1?`<option value="*"${sc==='*'?' selected':''}>كل فصول الصف</option>`:''}${secs.map(x=>`<option value="${x.id}"${x.id===sc?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
  <label class="f">الترتيب<select id="rso"><option value="rank"${sort==='rank'?' selected':''}>حسب المعدل</option><option value="name"${sort==='name'?' selected':''}>حسب الاسم</option></select></label></div>
@@ -996,6 +1002,7 @@ B.results=m=>{const on=(id,k,re=[])=>{const e=m.querySelector('#'+id);if(e)e.onc
   if(!await ask(on?`إعلان نتيجة ${termLabel(T)}؟ سيراها الطلاب وأولياء الأمور فوراً.`:`إلغاء إعلان نتيجة ${termLabel(T)}؟`,on?'إعلان':'إلغاء الإعلان',!on))return;on?P.add(T):P.delete(T);await put('settings',{...c,published:[...P]})};
  const x=m.querySelector('#rx');if(x)x.onclick=()=>exportXlsx(RES.title+' - '+RES.sub,RES.rows,'النتائج');
  const p=m.querySelector('#rp');if(p)p.onclick=()=>makePdf(RES.title+' - '+RES.sub,tablePages(RES.title,RES.sub,RES.rows,22),true);
+ const tp=m.querySelector('#trPdf');if(tp)tp.onclick=()=>{const terms=cfg().terms.map((_,i)=>i).filter(i=>!isLearner()||published(i));if(!terms.length)return toast('لا توجد فصول معلنة');if(!RES.studs?.length)return toast('لا يوجد طلاب');makePdf((isLearner()?'كشف درجات - '+RES.studs[0].name:'كشوف الدرجات - '+RES.sub),RES.studs.map(s=>transcriptHtml(s,terms)),true)};
  const cp=m.querySelector('#cardPdf');if(cp)cp.onclick=()=>{if(!RES.cards.length)return toast('لا توجد شهادات');makePdf(RES.name&&isLearner()?RES.name:'الشهادات - '+RES.sub,RES.cards)}};
 
 /* ================= تقييم الأداء ================= */
@@ -1028,7 +1035,7 @@ V.evals=()=>{const c=cfg();const term=+(F.et||0);const termSel=`<label class="f"
    const e=get('evals',`evt_${term}_${t.id}`);return{t,load:loadOf(t.id),cov:need?r1(done/need*100):null,avg:n?r1(sum/n):null,abs,late,ev:pct5(evAvg(e))}});
   EV.rows=[['المعلم','النصاب','رصد الدرجات %','متوسط طلابه %','غياب','تأخر','التقييم الإداري %'],...rows.map(r=>[r.t.name,r.load,r.cov??'',r.avg??'',r.abs,r.late,r.ev??''])];EV.title='تقييم أداء المعلمين - '+c.terms[term];
   return head('تقييم الأداء',exportBtns('ev'))+tabs+`<div class="row card" style="margin-bottom:14px">${termSel}</div><p class="mute small">المؤشرات تُحسب تلقائياً من الدرجات والحضور، والتقييم الإداري يُعبّأ يدوياً على ${TCRIT.length} بنود.</p>
-  ${rows.length?`<div class="scroll"><table class="stack"><thead><tr>${EV.rows[0].map(h=>`<th>${h}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr>${EV.rows[i+1].map(v=>`<td>${esc(v===''?'—':v)}</td>`).join('')}<td><button class="s" data-evt="${r.t.id}">${get('evals',`evt_${term}_${r.t.id}`)?'تعديل التقييم':'تقييم'}</button></td></tr>`).join('')}</tbody></table></div>`:empty('لا يوجد معلمون.')}`}
+  ${rows.length?`<div class="scroll"><table class="stack"><thead><tr>${EV.rows[0].map(h=>`<th>${h}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr>${EV.rows[i+1].map(v=>`<td>${esc(v===''?'—':v)}</td>`).join('')}<td style="white-space:nowrap"><button class="s" data-evt="${r.t.id}">${get('evals',`evt_${term}_${r.t.id}`)?'تعديل التقييم':'تقييم'}</button> <button class="s" data-tcert="${r.t.id}">شهادة شكر</button></td></tr>`).join('')}</tbody></table></div>`:empty('لا يوجد معلمون.')}`}
  const secs=isAdmin()?sectionsSorted():sectionsSorted().filter(x=>myAssigns().some(a=>a.sectionId===x.id));if(!secs.length)return head('تقييم الأداء')+tabs+empty('لا توجد فصول.');
  const sid=secs.some(x=>x.id===F.esec)?F.esec:secs[0].id;const mine=myTeacher()?.id||'admin';
  const rows=stuOf(sid).map(s=>{const r=studentResult(s,String(term));const E=all('evals').filter(e=>e.kind==='s'&&e.targetId===s.id&&+e.term===term);const a=E.length?E.reduce((x,e)=>x+(evAvg(e)||0),0)/E.length:null;return{s,avg:r1(r.avg),abs:absences(s.id),ev:pct5(a),n:E.length,mineDone:!!get('evals',`evs_${term}_${s.id}_${mine}`)}});
@@ -1041,6 +1048,7 @@ B.evals=m=>{const term=+(F.et||0);
  const ch=m.querySelector('#childSel');if(ch)ch.onchange=()=>{setF('child',ch.value);render()};
  m.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{setF('etab',b.dataset.tab);render()});
  m.querySelectorAll('[data-evt]').forEach(b=>b.onclick=()=>evalForm('t',get('teachers',b.dataset.evt),term));
+ m.querySelectorAll('[data-tcert]').forEach(b=>b.onclick=()=>{const t=get('teachers',b.dataset.tcert);form('شهادة شكر: '+t.name,[{k:'r',t:'سبب الشكر',def:'خلال العام الدراسي '+(cfg().year||'')}],{},o=>{setTimeout(()=>makePdf('شهادة شكر - '+t.name,[teacherCert(t,o.r)],true),50)})});
  m.querySelectorAll('[data-evs]').forEach(b=>b.onclick=()=>evalForm('s',get('students',b.dataset.evs),term));
  m.querySelectorAll('[data-evv]').forEach(b=>b.onclick=()=>{const s=get('students',b.dataset.evv);modal(`<h2>${esc(s.name)}</h2><p class="mute">${esc(cfg().terms[term]||'')}</p>${evalSummary(all('evals').filter(e=>e.kind==='s'&&e.targetId===s.id&&+e.term===term),SCRIT)}<div class="acts"><button data-close>إغلاق</button></div>`)});
  const x=m.querySelector('#evx');if(x)x.onclick=()=>exportXlsx(EV.title,EV.rows,'التقييم');
@@ -1144,6 +1152,105 @@ V.fees=()=>{const s=myStudent();if(!s)return head('الرسوم الدراسية
  return head('الرسوم الدراسية')+childBar()+`<div class="stats" style="margin-bottom:14px"><div class="stat"><b>${money(feeOf(s))}</b><span>الرسوم المستحقة</span></div><div class="stat"><b>${money(paidOf(s.id))}</b><span>المدفوع</span></div><div class="stat hi"><b>${money(feeOf(s)-paidOf(s.id))}</b><span>المتبقي (${esc(CUR())})</span></div></div>
  ${T.length?`<table><thead><tr><th>رقم السند</th><th>التاريخ</th><th>البند</th><th>المبلغ</th><th></th></tr></thead><tbody>${T.map(t=>`<tr><td>${t.no||''}</td><td>${esc(t.date)}</td><td>${esc(t.cat)}</td><td>${money(t.amount)}</td><td><button class="s" data-r="${t.id}">سند PDF</button></td></tr>`).join('')}</tbody></table>`:empty('لا توجد مدفوعات مسجلة.')}`};
 B.fees=m=>{const ch=m.querySelector('#childSel');if(ch)ch.onchange=()=>{setF('child',ch.value);render()};m.querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>{const t=get('fin',x.dataset.r);makePdf('سند قبض '+t.no,[receiptHtml(t)])})};
+
+/* ================= النماذج (الترويسة والشهادات) ================= */
+const TPLDEF={color:'#0f2b46',frame:'classic',hr:'',hl:'',footer:'',logo:'',
+ sig1:'مدير المدرسة',sig1n:'',sig2:'رائد الفصل',sig2n:'',
+ stTitle:'شهادة شكر وتقدير',stBody:'تتقدم إدارة {المدرسة} بخالص الشكر والتقدير للطالب/ة المتميز/ة\n{الاسم}\nمن {الصف}، لحصوله/ا على {المركز} بمعدل {المعدل}% في {الفترة} للعام الدراسي {العام}، متمنين له/ا دوام التفوق والنجاح.',
+ tcTitle:'شهادة شكر وتقدير',tcBody:'تتقدم إدارة {المدرسة} بخالص الشكر والتقدير للأستاذ/ة\n{الاسم}\nتقديراً لجهوده/ا المتميزة {السبب}، سائلين الله له/ا دوام التوفيق والسداد.',
+ resTitle:'كشف النتائج النهائية',cardTitle:'شهادة نتيجة',trTitle:'شهادة كشف درجات'};
+const tpl=()=>{const t={...TPLDEF,...(cfg().tpl||{})};if(!/^#[0-9a-f]{6}$/i.test(t.color))t.color=TPLDEF.color;if(t.logo&&!/^data:image\/(png|jpeg|webp);base64,/.test(t.logo))t.logo='';return t};
+const tlines=s=>String(s||'').split('\n').filter(x=>x.trim()).map(l=>`<div>${esc(l)}</div>`).join('');
+const defHr=()=>{const c=cfg();return [c.region,c.name,c.year?'العام الدراسي '+c.year:''].filter(Boolean).join('\n')};
+function pdfHead(title,sub=''){const t=tpl();
+ return `<div class="hd" style="border-color:${t.color};align-items:center"><div style="font-size:12.5px;line-height:1.6;flex:1">${tlines(t.hr||defHr())}</div><div style="flex:0 0 auto;text-align:center">${t.logo?`<img src="${t.logo}" style="height:72px;max-width:160px;object-fit:contain"/>`:''}</div><div style="font-size:12.5px;line-height:1.6;flex:1;text-align:left">${tlines(t.hl)}</div></div>
+ <div style="text-align:center;margin:4px 0 12px"><h2 style="margin:0;color:${t.color};font-size:19px">${esc(title)}</h2>${sub?`<p class="mute" style="margin:2px 0 0">${esc(sub)}</p>`:''}</div>`}
+const sigHtml=(withSig2=true)=>{const t=tpl();return `<div class="sig"><p style="text-align:center">${esc(withSig2?t.sig2:'')}<br>${esc(withSig2?t.sig2n:'')}<br>${withSig2?'....................':''}</p><p style="text-align:center">${esc(t.sig1)}<br>${esc(t.sig1n||cfg().principal||'')}<br>....................</p></div>`};
+const fillTpl=(s,vals)=>String(s||'').replace(/\{([^}]+)\}/g,(m,k)=>vals[k]!=null?vals[k]:m);
+const ORD=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر'];
+const ordName=n=>'المركز '+(ORD[n-1]||n);
+function frameCss(t){return t.frame==='gold'?`border:10px double #b8912f;box-shadow:inset 0 0 0 6px #fff,inset 0 0 0 8px ${t.color}`:t.frame==='simple'?`border:3px solid ${t.color}`:`border:8px double ${t.color}`}
+function certHtml(title,name,body){const t=tpl(),c=cfg();const parts=String(body).split('\n');
+ return `<div style="${frameCss(t)};padding:26px 46px;height:740px;text-align:center;display:flex;flex-direction:column">
+ <div style="display:flex;align-items:center;justify-content:space-between"><div style="font-size:12px;line-height:1.5;text-align:right;flex:1">${tlines(t.hr||defHr())}</div><div>${t.logo?`<img src="${t.logo}" style="height:80px;max-width:170px;object-fit:contain"/>`:''}</div><div style="font-size:12px;line-height:1.5;text-align:left;flex:1">${tlines(t.hl)}</div></div>
+ <h1 style="font-size:42px;color:${t.color};margin:26px 0 18px;font-weight:bold">${esc(title)}</h1>
+ <div style="font-size:19px;line-height:2.1;flex:1">${parts.map(p=>p.includes(name)&&p.trim()===name?`<div style="font-size:34px;font-weight:bold;color:${t.frame==='gold'?'#8a6a12':t.color};margin:6px 0">${esc(p)}</div>`:`<div>${esc(p)}</div>`).join('')}</div>
+ <div style="display:flex;justify-content:space-between;align-items:flex-end;font-size:15px"><p style="text-align:center;margin:0">التاريخ<br>${esc(today())}</p><p style="text-align:center;margin:0">${esc(t.sig1)}<br><b>${esc(t.sig1n||c.principal||'')}</b><br>....................</p></div></div>`}
+function studentCert(s,{rank,avg,term,subject}){const t=tpl(),c=cfg();
+ const body=fillTpl(t.stBody,{'المدرسة':c.name||'المدرسة','الاسم':s.name,'الصف':secLabel(s.sectionId),'المركز':rank?ordName(rank):'التفوق','المعدل':avg??'','الفترة':termLabel(term)+(subject?' في مادة '+subName(subject):''),'العام':c.year||''});
+ return certHtml(t.stTitle,s.name,body)}
+function teacherCert(tch,reason){const t=tpl(),c=cfg();return certHtml(t.tcTitle,tch.name,fillTpl(t.tcBody,{'المدرسة':c.name||'المدرسة','الاسم':tch.name,'السبب':reason||'خلال العام الدراسي '+(c.year||''),'العام':c.year||''}))}
+function transcriptHtml(s,terms){const c=cfg();const subs=subjOfSec(s.sectionId);const mx=gMax();
+ const head=`<tr><th rowspan="2">المادة</th>${terms.map(i=>`<th colspan="${c.parts.length+1}">${esc(c.terms[i])}</th>`).join('')}<th rowspan="2">المعدل %</th><th rowspan="2">التقدير</th></tr><tr>${terms.map(()=>c.parts.map(p=>`<th style="font-size:11px">${esc(p.n)}<br>(${p.max})</th>`).join('')+`<th>المجموع<br>(${mx})</th>`).join('')}</tr>`;
+ let tot=[],body=subs.map(su=>{const pcts=[];const cells=terms.map(i=>{const g=get('grades',gid(i,s.id,su.id));if(hasGrade(g))pcts.push(gTotal(g)/mx*100);return c.parts.map(p=>`<td>${g?.v?.[p.k]??'—'}</td>`).join('')+`<td><b>${hasGrade(g)?gTotal(g):'—'}</b></td>`}).join('');
+  const a=pcts.length?pcts.reduce((x,y)=>x+y,0)/pcts.length:null;if(a!=null)tot.push(a);return `<tr><td style="text-align:right">${esc(su.name)}</td>${cells}<td><b>${r1(a)??'—'}</b></td><td>${a==null?'—':gradeWord(a)}</td></tr>`}).join('');
+ const avg=tot.length?tot.reduce((x,y)=>x+y,0)/tot.length:null;
+ return pdfHead(tpl().trTitle,terms.map(i=>c.terms[i]).join(' و'))+`<div style="display:flex;justify-content:space-between;flex-wrap:wrap"><p>اسم الطالب: <b>${esc(s.name)}</b></p><p>رقم الطالب: <b>${esc(s.num||'—')}</b></p><p>الصف والفصل: <b>${esc(secLabel(s.sectionId))}</b></p><p>تاريخ الميلاد: <b>${esc(s.birth||'—')}</b></p></div>
+ <table style="font-size:12px"><thead>${head}</thead><tbody>${body}</tbody></table>
+ <div class="box"><p>المعدل العام: <b>${r1(avg)??'—'}%</b> · التقدير العام: <b>${avg==null?'—':gradeWord(avg)}</b> · أيام الغياب: <b>${absences(s.id)}</b></p><p class="mute" style="font-size:11px">أُصدر هذا الكشف بتاريخ ${esc(today())} بناءً على طلب صاحب الشأن.</p></div>${sigHtml()}`}
+
+V.templates=()=>{const t=tpl();
+ const f=(k,lbl,type='text',extra='')=>type==='textarea'?`<label class="f" style="flex-basis:100%">${lbl}<textarea data-k="${k}" ${extra}>${esc(t[k])}</textarea></label>`:`<label class="f">${lbl}<input data-k="${k}" type="${type}" value="${esc(t[k])}" ${extra}></label>`;
+ return head('النماذج والشهادات')+`<p class="mute">هذه الإعدادات تُطبَّق على كل ملفات PDF: كشوف النتائج، الشهادات، كشوف الدرجات، شهادات التقدير والشكر، وسندات القبض.</p>
+ <div class="grid"><div class="card"><h2>الترويسة</h2><div class="row" style="align-items:center"><div class="auto" id="logoBox" style="width:120px;height:90px;border:1px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center">${t.logo?`<img src="${t.logo}" style="max-width:110px;max-height:80px" alt="الشعار">`:'<span class="mute small">بدون شعار</span>'}</div>
+ <label class="f">شعار المدرسة (صورة PNG أو JPG)<input type="file" id="logoF" accept="image/png,image/jpeg,image/webp"></label><span class="auto"><button class="s d" id="logoX"${t.logo?'':' disabled'}>إزالة</button></span></div>
+ <div class="row">${f('hr','الترويسة اليمنى (كل سطر في سطر)','textarea','placeholder="المملكة العربية السعودية&#10;وزارة التعليم&#10;'+esc(cfg().name||'اسم المدرسة')+'"')}${f('hl','الترويسة اليسرى (اختياري)','textarea','placeholder="الرقم:&#10;التاريخ:"')}</div>
+ <div class="row">${f('color','اللون الرئيسي','color')}<label class="f">إطار الشهادات<select data-k="frame">${[['classic','كلاسيكي مزدوج'],['gold','ذهبي فاخر'],['simple','خط بسيط']].map(([k,v])=>`<option value="${k}"${t.frame===k?' selected':''}>${v}</option>`).join('')}</select></label></div>
+ <div class="row">${f('sig1','التوقيع الأول (المسمى)')}${f('sig1n','اسم صاحب التوقيع الأول','text','placeholder="'+esc(cfg().principal||'')+'"')}${f('sig2','التوقيع الثاني (المسمى)')}${f('sig2n','اسم صاحب التوقيع الثاني')}</div>
+ <div class="row">${f('footer','تذييل الصفحات (اختياري)')}</div></div>
+ <div class="card"><h2>عناوين النماذج</h2><div class="row">${f('resTitle','عنوان كشف النتائج النهائية')}${f('cardTitle','عنوان شهادة النتيجة')}${f('trTitle','عنوان شهادة كشف الدرجات')}</div>
+ <h3 style="margin-top:16px">شهادة تقدير الطالب</h3><div class="row">${f('stTitle','العنوان')}${f('stBody','النص','textarea','style="min-height:120px"')}</div>
+ <p class="small mute">الكلمات بين القوسين تُستبدل تلقائياً: {الاسم} {الصف} {المركز} {المعدل} {الفترة} {العام} {المدرسة}</p>
+ <h3 style="margin-top:16px">شهادة شكر المعلم</h3><div class="row">${f('tcTitle','العنوان')}${f('tcBody','النص','textarea','style="min-height:110px"')}</div>
+ <p class="small mute">المتاح: {الاسم} {السبب} {العام} {المدرسة}</p></div></div>
+ <div class="row" style="margin-top:14px"><span class="auto"><button class="p" id="tSave">حفظ النماذج</button></span><span class="auto"><button id="tReset">استعادة النصوص الافتراضية</button></span></div>
+ <div class="card" style="margin-top:16px"><h2>معاينة وإصدار</h2><div class="row"><span class="auto"><button id="pv1">معاينة كشف النتائج</button></span><span class="auto"><button id="pv2">معاينة شهادة تقدير طالب</button></span><span class="auto"><button id="pv3">معاينة شهادة شكر معلم</button></span><span class="auto"><button id="pv4">معاينة كشف درجات</button></span></div>
+ <div class="row" style="margin-top:12px"><span class="auto"><button class="p" id="isT">إصدار شهادات شكر للمعلمين</button></span><span class="auto"><button class="p" id="isS">إصدار شهادة تقدير لطالب</button></span></div><p class="small mute">المعاينة تستخدم آخر إعدادات محفوظة.</p></div>`};
+B.templates=m=>{const draft={...tpl()};
+ m.querySelectorAll('[data-k]').forEach(i=>i.addEventListener(i.tagName==='SELECT'||i.type==='color'?'change':'input',()=>{draft[i.dataset.k]=i.value}));
+ m.querySelector('#logoF').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const url=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(file)});
+  const img=new Image();img.src=url;await img.decode();const sc=Math.min(1,320/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+  draft.logo=cv.toDataURL('image/png');if(draft.logo.length>200000)draft.logo=cv.toDataURL('image/jpeg',0.85);m.querySelector('#logoBox').innerHTML=`<img src="${draft.logo}" style="max-width:110px;max-height:80px" alt="الشعار">`;m.querySelector('#logoX').disabled=false;toast('اضغط "حفظ النماذج" لاعتماد الشعار')}catch(er){toast('تعذّر قراءة الصورة')}};
+ m.querySelector('#logoX').onclick=()=>{draft.logo='';m.querySelector('#logoBox').innerHTML='<span class="mute small">بدون شعار</span>'};
+ m.querySelector('#tSave').onclick=async()=>{await put('settings',{...cfg(),tpl:draft}).catch(()=>{});toast('تم حفظ النماذج')};
+ m.querySelector('#tReset').onclick=async()=>{if(!await ask('استعادة النصوص والعناوين الافتراضية؟ يبقى الشعار والترويسة كما هما.','استعادة',false))return;const k=['stTitle','stBody','tcTitle','tcBody','resTitle','cardTitle','trTitle'];const n={...tpl()};k.forEach(x=>n[x]=TPLDEF[x]);await put('settings',{...cfg(),tpl:n})};
+ const sampleS={id:'x',name:'محمد أحمد العتيبي',num:'1001',sectionId:sectionsSorted()[0]?.id};
+ m.querySelector('#pv1').onclick=()=>makePdf('معاينة كشف النتائج',tablePages(tpl().resTitle+' - '+(cfg().terms[0]||''),'الصف الأول / أ',[['الترتيب','الطالب','الفصل','اللغة العربية','الرياضيات','المعدل %','التقدير','النتيجة'],[1,'محمد أحمد','أ',98,97,97.5,'ممتاز','ناجح'],[2,'خالد سعيد','أ',95,92,93.5,'ممتاز','ناجح'],[3,'عبدالله علي','أ',90,88,89,'جيد جداً','ناجح']],22),true);
+ m.querySelector('#pv2').onclick=()=>makePdf('معاينة شهادة تقدير',[studentCert(sampleS,{rank:1,avg:98.5,term:'0'})],true);
+ m.querySelector('#pv3').onclick=()=>makePdf('معاينة شهادة شكر',[teacherCert({name:'أ. عبدالرحمن محمد'},'في تدريس مادة الرياضيات')],true);
+ m.querySelector('#pv4').onclick=()=>{const s=all('students')[0];if(!s)return toast('أضف طالباً أولاً لمعاينة كشف الدرجات');makePdf('معاينة كشف درجات',[transcriptHtml(s,cfg().terms.map((_,i)=>i))],true)};
+ m.querySelector('#isT').onclick=()=>{const T=sortBy(all('teachers'));if(!T.length)return toast('أضف المعلمين أولاً');
+  const b=modal(`<h2>شهادات شكر للمعلمين</h2><label class="f">سبب الشكر (يظهر مكان {السبب})<input id="rs" value="في تدريس طلابه خلال العام الدراسي ${esc(cfg().year||'')}"></label><p class="small mute" style="margin-top:10px">اختر المعلمين:</p><div style="max-height:280px;overflow:auto">${T.map(t=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" value="${t.id}"> ${esc(t.name)}</label>`).join('')}</div><div class="acts"><button class="p" id="go">إصدار PDF</button><button data-close>إلغاء</button></div>`);
+  b.querySelector('#go').onclick=()=>{const ids=[...b.querySelectorAll('input[type=checkbox]:checked')].map(x=>x.value);if(!ids.length)return toast('اختر معلماً واحداً على الأقل');const r=b.querySelector('#rs').value.trim();closeModal();makePdf('شهادات شكر المعلمين',ids.map(id=>teacherCert(get('teachers',id),r)),true)}};
+ m.querySelector('#isS').onclick=()=>{if(!all('students').length)return toast('أضف الطلاب أولاً');form('شهادة تقدير لطالب',[{k:'s',t:'الطالب',type:'select',req:1,options:sortBy(all('students')).map(s=>({id:s.id,name:s.name+' · '+secLabel(s.sectionId)}))},{k:'rank',t:'المركز (اتركه فارغاً لعبارة "التفوق")',type:'number',min:1},{k:'term',t:'الفترة',type:'select',options:[...cfg().terms.map((t,i)=>({id:String(i),name:t})),{id:'all',name:'نهاية العام'}]}],{term:'0'},o=>{const s=get('students',o.s);const r=studentResult(s,o.term);setTimeout(()=>makePdf('شهادة تقدير - '+s.name,[studentCert(s,{rank:o.rank,avg:r1(r.avg),term:o.term})],true),50)})}};
+
+/* ================= الأوائل والترتيب ================= */
+V.ranks=()=>{const c=cfg();const T=F.kt??'0';const allowed=isAdmin()?sectionsSorted():sectionsSorted().filter(x=>myAssigns().some(a=>a.sectionId===x.id));
+ if(!allowed.length)return head('الأوائل والترتيب')+empty('لا توجد فصول.');
+ const scope=F.ks||(isAdmin()?'school':'s:'+allowed[0].id);const top=+(F.kn||10);const sub=F.ksub||'';
+ const secs=scope==='school'?allowed:scope.startsWith('l:')?allowed.filter(x=>x.levelId===scope.slice(2)):allowed.filter(x=>x.id===scope.slice(2));
+ const subs=sortBy([...new Map(secs.flatMap(x=>subjOfSec(x.id)).map(s=>[s.id,s])).values()]);
+ const list=secs.flatMap(x=>stuOf(x.id)).map(s=>{const v=sub?subjPct(s.id,sub,T):studentResult(s,T).avg;return{s,v}}).filter(r=>r.v!=null).sort((a,b)=>b.v-a.v);
+ let prev=null,rk=0;list.forEach((r,i)=>{if(prev==null||Math.abs(r.v-prev)>1e-9)rk=i+1;r.rank=rk;prev=r.v});
+ const shown=top?list.filter(r=>r.rank<=top):list;
+ const scopeName=scope==='school'?'المدرسة كاملة':scope.startsWith('l:')?levelName(scope.slice(2)):secLabel(scope.slice(2));
+ RK.title=(sub?'ترتيب الطلاب في مادة '+subName(sub):'الأوائل حسب المعدل العام')+' - '+termLabel(T);RK.sub=scopeName;RK.list=shown;RK.term=T;RK.subj=sub;
+ RK.rows=[['المركز','الطالب','الصف / الفصل',sub?'الدرجة %':'المعدل %','التقدير'],...shown.map(r=>[r.rank,r.s.name,secLabel(r.s.sectionId),r1(r.v),gradeWord(r.v)])];
+ const L=levelsSorted().filter(l=>allowed.some(x=>x.levelId===l.id));
+ return head('الأوائل والترتيب','<button class="auto" id="kx">Excel</button><button class="auto" id="kp">PDF</button><button class="p auto" id="kc">شهادات تقدير للأوائل</button>')+
+ `<div class="row card noprint" style="margin-bottom:14px"><label class="f">الفترة<select id="kt">${c.terms.map((t,i)=>`<option value="${i}"${String(i)===T?' selected':''}>${esc(t)}</option>`).join('')}<option value="all"${T==='all'?' selected':''}>نهاية العام</option></select></label>
+ <label class="f">النطاق<select id="ks">${isAdmin()?`<option value="school"${scope==='school'?' selected':''}>المدرسة كاملة</option>`:''}<optgroup label="الصفوف">${L.map(l=>`<option value="l:${l.id}"${scope==='l:'+l.id?' selected':''}>${esc(l.name)}</option>`).join('')}</optgroup><optgroup label="الفصول">${allowed.map(x=>`<option value="s:${x.id}"${scope==='s:'+x.id?' selected':''}>${esc(secLabel(x.id))}</option>`).join('')}</optgroup></select></label>
+ <label class="f">حسب<select id="ksub"><option value="">المعدل العام</option>${subs.map(s=>`<option value="${s.id}"${s.id===sub?' selected':''}>مادة ${esc(s.name)}</option>`).join('')}</select></label>
+ <label class="f">العدد<select id="kn">${[[3,'الثلاثة الأوائل'],[5,'الخمسة الأوائل'],[10,'العشرة الأوائل'],[0,'كل الطلاب']].map(([v,t])=>`<option value="${v}"${v===top?' selected':''}>${t}</option>`).join('')}</select></label></div>
+ <h2>${esc(RK.title)} · ${esc(scopeName)}</h2>
+ ${shown.length?`<div class="scroll"><table class="stack"><thead><tr>${RK.rows[0].map(h=>`<th>${h}</th>`).join('')}<th></th></tr></thead><tbody>${shown.map((r,i)=>`<tr><td><span class="tag ${r.rank<=3?'ok':''}" style="${r.rank===1?'background:var(--sun);color:#0f2b46;border-color:var(--sun);font-weight:700':''}">${r.rank<=10?ordName(r.rank).replace('المركز ',''):r.rank}</span></td><td><b>${esc(r.s.name)}</b></td><td>${esc(secLabel(r.s.sectionId))}</td><td>${r1(r.v)}</td><td>${gradeWord(r.v)}</td><td><button class="s" data-kc="${i}">شهادة تقدير</button></td></tr>`).join('')}</tbody></table></div>`:empty('لا توجد درجات مرصودة لهذا الاختيار.')}`};
+const RK={};
+B.ranks=m=>{['kt','ks','ksub','kn'].forEach(k=>{const e=m.querySelector('#'+k);if(e)e.onchange=()=>{setF(k,e.value);if(k==='ks')setF('ksub','');render()}});
+ const cert=r=>studentCert(r.s,{rank:r.rank,avg:r1(r.v),term:RK.term,subject:RK.subj});
+ m.querySelector('#kx').onclick=()=>exportXlsx(RK.title+' - '+RK.sub,RK.rows,'الترتيب');
+ m.querySelector('#kp').onclick=()=>makePdf(RK.title,tablePages(RK.title,RK.sub,RK.rows,24));
+ m.querySelector('#kc').onclick=()=>{if(!RK.list.length)return toast('لا يوجد طلاب');makePdf('شهادات تقدير - '+RK.sub,RK.list.map(cert),true)};
+ m.querySelectorAll('[data-kc]').forEach(b=>b.onclick=()=>{const r=RK.list[+b.dataset.kc];makePdf('شهادة تقدير - '+r.s.name,[cert(r)],true)})};
 
 boot();
 }
